@@ -1547,7 +1547,14 @@ def card(ev, today, season, revenge, rivalries, ratings, idx=0, total=1):
         tags.append(("travel", f"West-to-east: {a_abbr} plays a night game in the East"))
     for r in revenge:
         if {r["winner"], r["loser"]} == {a_abbr, h_abbr}:
-            tags.append(("revenge", f"Playoff revenge: {r['winner']} beat {r['loser']} {r['result']} ({r['round']})"))
+            rtxt = f"Playoff revenge: {r['winner']} beat {r['loser']} {r['result']} ({r['round']})"
+            tags.append(("revenge", rtxt))
+            try:
+                names = {a_abbr: away["team"]["displayName"], h_abbr: home["team"]["displayName"]}
+                n_games = sum(int(x) for x in str(r["result"]).split("-"))   # the series-ending game: 4-2 ends in Game 6
+                _TAG_LINKS[rtxt] = yt_search(f"{names[r['winner']]} vs {names[r['loser']]} Game {n_games} highlights {r['round']} 2026 NBA playoffs")
+            except Exception:
+                pass
     for abbr, form in ((a_abbr, af), (h_abbr, hf)):
         if form and form["n_games"] >= 5:
             st = form["streak"]
@@ -1703,7 +1710,7 @@ def card(ev, today, season, revenge, rivalries, ratings, idx=0, total=1):
                 tags.append(("market", f"Total: pace and efficiency project {proj:.0f} points, the line is {tl:g} ({'over' if proj > tl else 'under'} side)"))
         except (TypeError, ValueError):
             pass
-    flags = "".join(f'<li class="{c}"><i></i>{escape(t)}</li>' for c, t in tags)
+    flags = "".join(f'<li class="{c}"><i></i>{escape(t)}' + (f' <a class="ytl" href="{escape(_TAG_LINKS[t], quote=True)}" target="_blank" rel="noopener">&#9654; Watch the series-ending game</a>' if t in _TAG_LINKS else '') + '</li>' for c, t in tags)
     flags_html = f'<ul class="flags">{flags}</ul>' if flags else '<p class="calm">No flags for this game.</p>'
 
     # ---- rows ----
@@ -2068,6 +2075,8 @@ html.gated #gate .a2wrap{margin-top:0}
 .fs em{font:600 .62rem/1 "Jost",sans-serif;letter-spacing:.28em;text-indent:.28em;text-transform:uppercase;color:var(--mute);font-style:normal;margin-bottom:3px}
 .fs b{font:700 3.4rem/1 "Cormorant Garamond",Georgia,serif;font-variant-numeric:lining-nums}
 .fs.w b{color:#f6efdc;text-shadow:0 0 22px rgba(233,226,208,.25)}.fs.l b{color:#8d877a}
+.ytl{display:inline-block;margin-left:4px;padding:3px 9px;border-radius:999px;font:600 .72rem/1.2 "Jost",sans-serif;letter-spacing:.05em;text-decoration:none;color:#efe6cf;background:linear-gradient(180deg,#34363b,#1e1f22);border:1px solid #5e5640;border-top-color:#b9a87a;box-shadow:0 2px 0 #0b0b0c,0 4px 8px rgba(0,0,0,.45)}
+.ytl:hover{color:#fff;transform:translateY(-1px)}
 @media (max-width:480px){.teams{grid-template-columns:minmax(0,1fr) 4.4rem minmax(0,1fr);gap:6px}.tip{font-size:.72rem;padding:2px 7px;white-space:nowrap}.net{font-size:.68rem}.t span{min-width:0}.t{font-size:1.18rem;gap:6px}.fol{font-size:.7rem;padding:4px 8px;margin-top:5px}.badge{font-size:.7rem}.row{gap:8px}.page{padding:18px 14px}.badge{width:2.4rem;height:2.4rem}.t .ovlogo{width:2.7rem;height:2.7rem}.fs b{font-size:2.8rem}.rec{font-size:.85rem}}
 @media (prefers-reduced-motion:no-preference){.page.on{animation:flip .22s ease-out}}
 @keyframes flip{from{opacity:0;transform:translateX(var(--dx,12px))}to{opacity:1;transform:none}}
@@ -2741,7 +2750,8 @@ def build_yesterday(today):
 BOOK_SD = 12.0        # points; turns a point spread into a win chance (a 3.5-point favorite is about 61%)
 PRICE_GAP = 0.06      # flag when the three win chances for the home team are this far apart
 TOTAL_GAP = 5.0       # flag when the projected total is this many points from the posted over/under
-_SPREADS = {}         # event id -> spread record (from the 10-minute tracker)
+_SPREADS = {}
+_TAG_LINKS = {}         # event id -> spread record (from the 10-minute tracker)
 _OVERVIEW = {}        # game index -> summary used by the overview page
 
 
