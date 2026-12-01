@@ -2,7 +2,9 @@ name: NBA briefing
 
 on:
   schedule:
-    - cron: "0 * * * *"   # every hour (UTC); GitHub may start it late
+    # Off-peak minutes on purpose: GitHub delays or drops jobs scheduled on the hour, when it is busiest.
+    - cron: "17 * * * *"
+    - cron: "47 * * * *"
   workflow_dispatch:       # run by hand from the Actions tab
 
 permissions:
@@ -27,7 +29,7 @@ jobs:
           git config user.email "briefing-bot@users.noreply.github.com"
           # Keep this job's output aside, then re-apply it on top of the newest commit.
           # That way a commit from the spreads job can never cause a merge conflict.
-          FILES="docs/index.html data/possessions.json data/halves.json"
+          FILES="docs/index.html docs/manifest.webmanifest docs/sw.js docs/icon-192.png docs/icon-512.png docs/apple-touch-icon.png data/possessions.json data/halves.json"
           mkdir -p /tmp/out
           for f in $FILES; do
             if [ -f "$f" ]; then mkdir -p "/tmp/out/$(dirname $f)"; cp "$f" "/tmp/out/$f"; fi
