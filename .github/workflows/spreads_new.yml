@@ -2,7 +2,7 @@ name: NBA spreads
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # every 10 minutes (GitHub may run it a few minutes late)
+    - cron: "3,13,23,33,43,53 * * * *"   # about every 10 minutes, avoiding the busy :00/:10/:20 marks
   workflow_dispatch:       # run by hand from the Actions tab
 
 permissions:
