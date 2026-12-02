@@ -1806,11 +1806,13 @@ def card(ev, today, season, revenge, rivalries, ratings, idx=0, total=1):
         pl = inj.get(abbr) or []
         outs = [p["name"] for p in pl if p["status"].lower() in ("out", "injured reserve", "out for season")]
         dtd = [p["name"] for p in pl if "day" in p["status"].lower()]
-        lines = [f"Out: {escape(x)}" for x in outs[:5]]
-        if len(outs) > 5:
-            lines.append(f"+{len(outs) - 5} more out")
-        lines += [f"Day-to-day: {escape(x)}" for x in dtd[:4]]
-        return "<br>".join(lines) or "None reported"
+        lines = [f"Out: {escape(x)}" for x in outs[:5]] + [f"Day-to-day: {escape(x)}" for x in dtd[:4]]
+        extra = [f"Out: {escape(x)}" for x in outs[5:]] + [f"Day-to-day: {escape(x)}" for x in dtd[4:]]
+        html = "<br>".join(lines) or "None reported"
+        if extra:
+            html += (f'<br><button type="button" class="moreb" data-n="{len(extra)}">+{len(extra)} more</button>'
+                     f'<span class="morex" hidden>' + "".join("<br>" + e for e in extra) + '</span>')
+        return html
     inj_rows = [row("Report", inj_text(a_abbr), inj_text(h_abbr), "injury")]
     if av_a and av_h:
         def hit(av):
@@ -2077,6 +2079,10 @@ html.gated #gate .a2wrap{margin-top:0}
 .fs.w b{color:#f6efdc;text-shadow:0 0 22px rgba(233,226,208,.25)}.fs.l b{color:#8d877a}
 .ytl{display:inline-block;margin-left:4px;padding:3px 9px;border-radius:999px;font:600 .72rem/1.2 "Jost",sans-serif;letter-spacing:.05em;text-decoration:none;color:#efe6cf;background:linear-gradient(180deg,#34363b,#1e1f22);border:1px solid #5e5640;border-top-color:#b9a87a;box-shadow:0 2px 0 #0b0b0c,0 4px 8px rgba(0,0,0,.45)}
 .ytl:hover{color:#fff;transform:translateY(-1px)}
+.moreb{margin-top:6px;font:600 .72rem/1 "Jost",sans-serif;letter-spacing:.06em;color:#efe6cf;background:linear-gradient(180deg,#34363b,#1e1f22);border:1px solid #5e5640;border-top-color:#b9a87a;border-radius:999px;padding:5px 11px;cursor:pointer;
+box-shadow:0 2px 0 #0b0b0c,0 4px 8px rgba(0,0,0,.45);transform:translateY(-1px)}
+.moreb:hover{color:#fff}.moreb:active{transform:translateY(1px);box-shadow:0 0 0 #0b0b0c}
+.morex[hidden]{display:none}
 @media (max-width:480px){.teams{grid-template-columns:minmax(0,1fr) 4.4rem minmax(0,1fr);gap:6px}.tip{font-size:.72rem;padding:2px 7px;white-space:nowrap}.net{font-size:.68rem}.t span{min-width:0}.t{font-size:1.18rem;gap:6px}.fol{font-size:.7rem;padding:4px 8px;margin-top:5px}.badge{font-size:.7rem}.row{gap:8px}.page{padding:18px 14px}.badge{width:2.4rem;height:2.4rem}.t .ovlogo{width:2.7rem;height:2.7rem}.fs b{font-size:2.8rem}.rec{font-size:.85rem}}
 @media (prefers-reduced-motion:no-preference){.page.on{animation:flip .22s ease-out}}
 @keyframes flip{from{opacity:0;transform:translateX(var(--dx,12px))}to{opacity:1;transform:none}}
@@ -2392,25 +2398,35 @@ document.addEventListener('click',function(e){
   if(b.hasAttribute('data-rm')||k>=0){if(k>=0)followed.splice(k,1)}else followed.push(t);
   save();sync();renderMine();
 });
+function put(id,sa,sh){
+  var pg=document.querySelector('.page[data-ev="'+id+'"]');if(!pg)return;
+  var a=pg.querySelector('.fs[data-s="a"]'),h=pg.querySelector('.fs[data-s="h"]');if(!a||!h)return;
+  [[a,sa,sh],[h,sh,sa]].forEach(function(x){x[0].innerHTML='<em>Final</em><b>'+x[1]+'</b>';x[0].className='fs '+(x[1]>x[2]?'w':'l');x[0].hidden=false});
+}
 function scores(){
   if(!data||!data.games)return;
-  data.games.forEach(function(g){
-    var pg=document.querySelector('.page[data-ev="'+g.id+'"]');if(!pg)return;
-    var a=pg.querySelector('.fs[data-s="a"]'),h=pg.querySelector('.fs[data-s="h"]');if(!a||!h)return;
-    var sc=g.score;
-    if(g.state==='post'&&sc&&typeof sc.a==='number'&&typeof sc.h==='number'){
-      [[a,sc.a,sc.h],[h,sc.h,sc.a]].forEach(function(x){x[0].innerHTML='<em>Final</em><b>'+x[1]+'</b>';x[0].className='fs '+(x[1]>x[2]?'w':'l');x[0].hidden=false});
-    }else{a.hidden=true;h.hidden=true}
-  });
+  data.games.forEach(function(g){var sc=g.score;
+    if(g.state==='post'&&sc&&typeof sc.a==='number'&&typeof sc.h==='number')put(g.id,sc.a,sc.h)});
+}
+function live(){
+  if(!window.fetch||!DAY)return;
+  fetch('https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates='+DAY.replace(/-/g,''),{cache:'no-store'})
+   .then(function(r){return r.ok?r.json():Promise.reject()})
+   .then(function(j){(j.events||[]).forEach(function(ev){
+     var c=(ev.competitions||[])[0];if(!c||!c.competitors)return;
+     var st=(c.status&&c.status.type)||{};if(st.state!=='post')return;
+     var sa=null,sh=null;c.competitors.forEach(function(x){var v=parseInt(x.score,10);if(x.homeAway==='away')sa=v;else sh=v});
+     if(isFinite(sa)&&isFinite(sh)&&sa!==null&&sh!==null)put(ev.id,sa,sh)})})
+   .catch(function(){});
 }
 function refresh(){
   if(!window.fetch)return;
   fetch('spreads.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():Promise.reject()})
    .then(function(d){if(d&&d.games){data=d;renderMine();scores()}}).catch(function(){});
 }
-load();sync();renderMine();scores();refresh();
-setInterval(refresh,600000);
-document.addEventListener('visibilitychange',function(){if(!document.hidden)refresh()});
+load();sync();renderMine();scores();refresh();live();
+setInterval(refresh,600000);setInterval(live,120000);
+document.addEventListener('visibilitychange',function(){if(!document.hidden){refresh();live()}});
 })();
 """
 
@@ -2844,6 +2860,8 @@ MANIFEST = {"name": "Selective", "short_name": "Selective", "description": "Dail
                       {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]}
 SW_JS = "self.addEventListener('install',function(){self.skipWaiting()});self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())});self.addEventListener('fetch',function(){});\n"
 JS_PWA = r"""(function(){
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.moreb');if(!b)return;
+  var x=b.nextElementSibling;if(!x)return;var open=x.hidden;x.hidden=!open;b.textContent=open?'Show less':'+'+b.getAttribute('data-n')+' more'});
 var btns=document.querySelectorAll('.a2hs'),notes=document.querySelectorAll('.a2note'),dp=null;
 var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
 if(standalone){btns.forEach(function(b){b.style.display='none'});return}
