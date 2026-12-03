@@ -2083,6 +2083,10 @@ html.gated #gate .a2wrap{margin-top:0}
 box-shadow:0 2px 0 #0b0b0c,0 4px 8px rgba(0,0,0,.45);transform:translateY(-1px)}
 .moreb:hover{color:#fff}.moreb:active{transform:translateY(1px);box-shadow:0 0 0 #0b0b0c}
 .morex[hidden]{display:none}
+.cupnote{display:inline-flex;align-items:center;gap:8px;margin:0 0 10px;padding:6px 14px;border-radius:999px;font:600 .8rem/1.2 "Jost",sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#1a1408;
+background:linear-gradient(180deg,#f1dc9a,#c9a84e);border:1px solid #e6cf85;box-shadow:0 3px 0 #6b5724,0 6px 12px rgba(0,0,0,.45)}
+.cupnote span{font-size:.9rem}
+.cupb{display:inline-block;margin-right:4px;padding:2px 8px;border-radius:999px;font:600 .62rem/1.3 "Jost",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#1a1408;background:linear-gradient(180deg,#f1dc9a,#c9a84e)}
 @media (max-width:480px){.teams{grid-template-columns:minmax(0,1fr) 4.4rem minmax(0,1fr);gap:6px}.tip{font-size:.72rem;padding:2px 7px;white-space:nowrap}.net{font-size:.68rem}.t span{min-width:0}.t{font-size:1.18rem;gap:6px}.fol{font-size:.7rem;padding:4px 8px;margin-top:5px}.badge{font-size:.7rem}.row{gap:8px}.page{padding:18px 14px}.badge{width:2.4rem;height:2.4rem}.t .ovlogo{width:2.7rem;height:2.7rem}.fs b{font-size:2.8rem}.rec{font-size:.85rem}}
 @media (prefers-reduced-motion:no-preference){.page.on{animation:flip .22s ease-out}}
 @keyframes flip{from{opacity:0;transform:translateX(var(--dx,12px))}to{opacity:1;transform:none}}
@@ -2783,6 +2787,32 @@ def project_total(pa_, ph_):
     return pts_a, pts_h, pts_a + pts_h
 
 
+def cup_label(ev, today=None):
+    """Return a short label (e.g. 'Group Play') if this game belongs to the NBA Cup, else None.
+    ESPN marks Cup games in the competition notes; data/nba_cup_days.json (a list of YYYY-MM-DD dates) is an optional manual override."""
+    try:
+        comp = ev["competitions"][0]
+        texts = [str(n.get("headline") or n.get("text") or "") for n in (comp.get("notes") or []) + (ev.get("notes") or [])]
+        texts.append(str((ev.get("season") or {}).get("slug") or ""))
+        for t in texts:
+            if "cup" in t.lower() or "in-season" in t.lower():
+                lab = t.split(" - ", 1)[1].strip() if " - " in t else ""
+                return lab or "NBA Cup"
+    except Exception:
+        pass
+    if today is not None:
+        try:
+            with open("data/nba_cup_days.json", encoding="utf-8") as f:
+                if f"{today:%Y-%m-%d}" in json.load(f):
+                    return "NBA Cup"
+        except Exception:
+            pass
+    return None
+
+
+_CUP_TODAY = None
+
+
 def overview_page(events, payload):
     items = []
     for i, ev in enumerate(events):
@@ -2825,7 +2855,7 @@ def overview_page(events, payload):
             f'<span class="ovt r"><b>{escape(o["h"])}</b>{o.get("hb", "")}</span></span>'
             f'<span class="ovl">{escape(" · ".join(bits))}</span>'
             f'<span class="ovp" style="--fc:#{fcol}">{escape(fav)} win chance: {escape(" · ".join(pr)) if pr else "no price yet"}</span>'
-            f'<small class="ovn">{n} flag{"s" if n != 1 else ""}</small></button>')
+            f'<small class="ovn">' + ('<span class="cupb">&#9733; NBA Cup</span> ' if cup_label(events[i], _CUP_TODAY) else '') + f'{n} flag{"s" if n != 1 else ""}</small></button>')
     return ('<article class="page" data-set="t" data-label="Overview"><header class="match"><h2 class="minehead">Tonight at a glance</h2>'
             '<p class="sub ctr">Tap a game to open its page</p></header>'
             '<div class="sortbar"><button type="button" class="srt on" data-sort="ts">By tip time</button><button type="button" class="srt" data-sort="int">Most flags first</button></div>'
@@ -2931,6 +2961,20 @@ def main():
         traceback.print_exc()
         spread_payload = {"generated": 0, "games": []}
     _SPREADS.update({g["id"]: g for g in spread_payload.get("games", [])})
+    global _CUP_TODAY
+    _CUP_TODAY = today
+    cup_note = ""
+    try:
+        cups = [(e, cup_label(e, today)) for e in events]
+        cups = [(e, l) for e, l in cups if l]
+        if cups:
+            labs = sorted({l for _, l in cups if l != "NBA Cup"})
+            all_cup = len(cups) == len(events)
+            head = "NBA Cup night" if all_cup else f"{len(cups)} of {len(events)} games are NBA Cup games"
+            sub = (" &middot; " + escape(" / ".join(labs))) if labs else ""
+            cup_note = f'<p class="sub sub-t cupnote"><span>&#9733;</span> {head}{sub}</p>'
+    except Exception:
+        traceback.print_exc()
     cards = "".join(safe_card(e, i) for i, e in enumerate(events)) or '<p class="empty">No NBA games today. Check back tomorrow morning.</p>'
     try:
         cards = overview_page(events, spread_payload) + cards
@@ -2963,7 +3007,7 @@ def main():
 <div id="gate"><h1 class="gate-title" aria-label="Selective">Selective</h1><div class="gate-rule"></div><div class="gbtns"><button class="gbtn" id="enter" type="button" data-go="t">Today's games</button><button class="gbtn" id="enter-y" type="button" data-go="y">Yesterday's summary</button></div><div class="a2wrap"><button class="a2hs" type="button" title="Add this app to your phone's home screen"><svg viewBox="0 0 16 24" width="11" height="16" aria-hidden="true"><rect x="1.5" y="1" width="13" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7v8M4.5 11h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="19.5" r=".9" fill="currentColor"/></svg><span>Add to home screen</span></button><p class="a2note" style="display:none"></p></div></div>
 <main id="app" data-day="{today:%Y-%m-%d}">
 <div class="bar-top"><div class="topline"><h1>Selective</h1><button id="menu" type="button">&#8962; Menu</button></div>
-<p class="sub sub-t">{stamp} &middot; {n} game{'s' if n != 1 else ''}</p><p class="sub sub-y">Yesterday's summary &middot; {y_n} game{'s' if y_n != 1 else ''}</p>{pager}</div>
+<p class="sub sub-t">{stamp} &middot; {n} game{'s' if n != 1 else ''}</p>{cup_note}<p class="sub sub-y">Yesterday's summary &middot; {y_n} game{'s' if y_n != 1 else ''}</p>{pager}</div>
 <div class="book" data-book="t">{cards}</div>
 <div class="book" data-book="y">{y_html}</div>
 <div class="legend"><span><i style="--k:var(--c-flags)"></i>What stands out</span><span><i style="--k:var(--c-rest)"></i>Rest &amp; schedule</span><span><i style="--k:var(--c-half)"></i>First vs. second half</span><span><i style="--k:var(--c-travel)"></i>Travel</span>
