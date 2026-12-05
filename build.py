@@ -1093,7 +1093,11 @@ def load_ppp(today, season):
         if pg <= 0:
             continue
         for tid, mine, theirs in ((ida, a, b), (idb, b, a)):
-            t = tot.setdefault(tid, {"abbr": mine["abbr"], "g": 0, "pts": 0.0, "opp": 0.0, "poss": 0.0, "pace": 0.0, "recent": [], "clk": [0.0, 0, 0, 0], "clk_opp": [0.0, 0, 0, 0]})
+            t = tot.setdefault(tid, {"abbr": mine["abbr"], "g": 0, "pts": 0.0, "opp": 0.0, "poss": 0.0, "pace": 0.0, "pm": 0.0, "om": 0.0, "tm": 0.0, "recent": [], "clk": [0.0, 0, 0, 0], "clk_opp": [0.0, 0, 0, 0]})
+            shots = lambda x: x["fga"] + 0.44 * x["fta"]
+            t["pm"] += shots(mine) - shots(theirs)          # extra shot opportunities vs. the opponent
+            t["om"] += mine["oreb"] - theirs["oreb"]         # ...from offensive rebounds
+            t["tm"] += theirs["tov"] - mine["tov"]           # ...from turnovers (forced minus committed)
             t["g"] += 1; t["pts"] += mine["pts"]; t["opp"] += theirs["pts"]; t["poss"] += pg; t["pace"] += pg * 48 / mins
             t["recent"].append((g["date"], mine["pts"], theirs["pts"], pg, pg * 48 / mins))
             if mine.get("clk") and theirs.get("clk"):
@@ -1105,7 +1109,7 @@ def load_ppp(today, season):
         rec = sorted(t["recent"])[-5:]
         rp = sum(x[3] for x in rec)
         res[tid] = {"abbr": t["abbr"], "g": t["g"], "off": t["pts"] / t["poss"], "def": t["opp"] / t["poss"],
-                    "pace": t["pace"] / t["g"], "off5": sum(x[1] for x in rec) / rp, "def5": sum(x[2] for x in rec) / rp,
+                    "pace": t["pace"] / t["g"], "poss_pg": t["poss"] / t["g"], "pm": t["pm"] / t["g"], "om": t["om"] / t["g"], "tm": t["tm"] / t["g"], "off5": sum(x[1] for x in rec) / rp, "def5": sum(x[2] for x in rec) / rp,
                     "pace5": sum(x[4] for x in rec) / len(rec), "p5": [x[4] for x in rec]}
         res[tid]["net"] = res[tid]["off"] - res[tid]["def"]
         c, co = t["clk"], t["clk_opp"]
@@ -1121,13 +1125,13 @@ def load_ppp(today, season):
               f"{sum(res[k]['sc'] for k in sc_teams) / len(sc_teams):.1f} s used before shooting")
     else:
         print("Shot clock estimate: not enough usable play-by-play yet (needs 150+ shots per team, 8-20 s average)")
-    for key, rev, name in (("off", True, "off_rank"), ("def", False, "def_rank"), ("net", True, "net_rank"), ("pace", True, "pace_rank")):
+    for key, rev, name in (("off", True, "off_rank"), ("def", False, "def_rank"), ("net", True, "net_rank"), ("pace", True, "pace_rank"), ("poss_pg", True, "poss_rank"), ("pm", True, "pm_rank")):
         order = sorted(ranked, key=lambda k: res[k][key], reverse=rev)
         for i, k in enumerate(order, 1):
             res[k][name] = i
     lg = {}
     pool = [k for k in ranked if res[k]["g"] >= PPP_MIN_GAMES] or ranked
-    for key in ("off", "def", "net", "pace", "sc"):
+    for key in ("off", "def", "net", "pace", "poss_pg", "pm", "sc"):
         vals = [res[k][key] for k in pool if key in res[k]]
         if len(vals) >= 2:
             lg[key] = (min(vals), max(vals), sum(vals) / len(vals))
@@ -1756,11 +1760,14 @@ def card(ev, today, season, revenge, rivalries, ratings, idx=0, total=1):
         fd, fd_h = fr("def", pa_["def"], ph_["def"], True)
         fn, fn_h = fr("net", pa_["net"], ph_["net"])
         fp, fp_h = fr("pace", pa_["pace"], ph_["pace"])
+        fx, fx_h = fr("pm", pa_["pm"], ph_["pm"])
         match_rows += [
             mirror_row("Offense, pts per possession" + small, cell(pa_["off"], pa_["off_rank"], pa_["g"]), cell(ph_["off"], ph_["off_rank"], ph_["g"]), fo, fo_h, "match"),
             mirror_row("Defense, pts allowed per possession", cell(pa_["def"], pa_["def_rank"], pa_["g"]), cell(ph_["def"], ph_["def_rank"], ph_["g"]), fd, fd_h, "match"),
             mirror_row("Net per possession", f"{pa_['net']:+.3f}<small>#{pa_['net_rank']}</small>", f"{ph_['net']:+.3f}<small>#{ph_['net_rank']}</small>", fn, fn_h, "match"),
             row("Last 5 games (off / def)", f"{pa_['off5']:.2f} / {pa_['def5']:.2f}", f"{ph_['off5']:.2f} / {ph_['def5']:.2f}", "match"),
+            mirror_row("Possession Maxxing, extra shots per game vs. opponents", f"{pa_['pm']:+.1f}<small>#{pa_['pm_rank']} of {n_t}</small>", f"{ph_['pm']:+.1f}<small>#{ph_['pm_rank']} of {n_t}</small>", fx, fx_h, "match"),
+            row("Source: off. rebounds / turnovers", f"<span style='white-space:nowrap'>{pa_['om']:+.1f} / {pa_['tm']:+.1f}</span>", f"<span style='white-space:nowrap'>{ph_['om']:+.1f} / {ph_['tm']:+.1f}</span>", "match"),
             mirror_row("Pace, possessions per 48", f"{pa_['pace']:.1f}<small>#{pa_['pace_rank']} of {n_t}</small>", f"{ph_['pace']:.1f}<small>#{ph_['pace_rank']} of {n_t}</small>", fp, fp_h, "match"),
             *([row("Seconds used before shooting", f"{pa_['sc']:.1f} s<small>#{pa_['sc_rank']} fastest &middot; estimate</small>", f"{ph_['sc']:.1f} s<small>#{ph_['sc_rank']} fastest &middot; estimate</small>", "match"),
                row("Opponents' seconds used vs. them", f"{pa_['sc_opp']:.1f} s", f"{ph_['sc_opp']:.1f} s", "match"),
