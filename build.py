@@ -1766,8 +1766,9 @@ def card(ev, today, season, revenge, rivalries, ratings, idx=0, total=1):
             mirror_row("Defense, pts allowed per possession", cell(pa_["def"], pa_["def_rank"], pa_["g"]), cell(ph_["def"], ph_["def_rank"], ph_["g"]), fd, fd_h, "match"),
             mirror_row("Net per possession", f"{pa_['net']:+.3f}<small>#{pa_['net_rank']}</small>", f"{ph_['net']:+.3f}<small>#{ph_['net_rank']}</small>", fn, fn_h, "match"),
             row("Last 5 games (off / def)", f"{pa_['off5']:.2f} / {pa_['def5']:.2f}", f"{ph_['off5']:.2f} / {ph_['def5']:.2f}", "match"),
-            mirror_row("Possession Maxxing, extra shots per game vs. opponents", f"{pa_['pm']:+.1f}<small>#{pa_['pm_rank']} of {n_t}</small>", f"{ph_['pm']:+.1f}<small>#{ph_['pm_rank']} of {n_t}</small>", fx, fx_h, "match"),
-            row("Source: off. rebounds / turnovers", f"<span style='white-space:nowrap'>{pa_['om']:+.1f} / {pa_['tm']:+.1f}</span>", f"<span style='white-space:nowrap'>{ph_['om']:+.1f} / {ph_['tm']:+.1f}</span>", "match"),
+            mirror_row("Possession Maxxing, extra shots per game vs. opponents", f"{pa_['pm']:+.1f}<small>#{pa_['pm_rank']} of {n_t}</small>", f"{ph_['pm']:+.1f}<small>#{ph_['pm_rank']} of {n_t}</small>", fx, fx_h, "poss"),
+            row("Source: off. rebounds / turnovers", f"<span style='white-space:nowrap'>{pa_['om']:+.1f} / {pa_['tm']:+.1f}</span>", f"<span style='white-space:nowrap'>{ph_['om']:+.1f} / {ph_['tm']:+.1f}</span>", "poss"),
+            f'<div class="pmwrap"><button type="button" class="pmbtn" data-a="{escape(a_abbr)}" data-h="{escape(h_abbr)}">&#9650; See the full league ranking</button></div>',
             mirror_row("Pace, possessions per 48", f"{pa_['pace']:.1f}<small>#{pa_['pace_rank']} of {n_t}</small>", f"{ph_['pace']:.1f}<small>#{ph_['pace_rank']} of {n_t}</small>", fp, fp_h, "match"),
             *([row("Seconds used before shooting", f"{pa_['sc']:.1f} s<small>#{pa_['sc_rank']} fastest &middot; estimate</small>", f"{ph_['sc']:.1f} s<small>#{ph_['sc_rank']} fastest &middot; estimate</small>", "match"),
                row("Opponents' seconds used vs. them", f"{pa_['sc_opp']:.1f} s", f"{ph_['sc_opp']:.1f} s", "match"),
@@ -1900,7 +1901,7 @@ def card(ev, today, season, revenge, rivalries, ratings, idx=0, total=1):
 CSS = """
 :root{color-scheme:dark;--bg:#262624;--card:#30302e;--ink:#f0eee6;--mute:#b0aea5;--line:#4a4945;--glow:#ffb86b;--c-flags:#f0eee6;
 --c-rest:#ff9a62;--c-travel:#4dc9e6;--c-injury:#ff6b6b;--c-rivalry:#b79cff;--c-match:#4fd8b4;
---c-outlook:#6aa9ff;--c-form:#ffd24d;--c-age:#ff8fc0;--c-line:#7fd96b;--c-ref:#9db2c2;--c-half:#e879f9}
+--c-outlook:#6aa9ff;--c-form:#ffd24d;--c-age:#ff8fc0;--c-line:#7fd96b;--c-ref:#9db2c2;--c-half:#e879f9;--c-poss:#c8ff3a}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Jost",system-ui,sans-serif;
 padding:0 16px 48px}
@@ -2094,6 +2095,23 @@ box-shadow:0 2px 0 #0b0b0c,0 4px 8px rgba(0,0,0,.45);transform:translateY(-1px)}
 background:linear-gradient(180deg,#f1dc9a,#c9a84e);border:1px solid #e6cf85;box-shadow:0 3px 0 #6b5724,0 6px 12px rgba(0,0,0,.45)}
 .cupnote span{font-size:.9rem}
 .cupb{display:inline-block;margin-right:4px;padding:2px 8px;border-radius:999px;font:600 .62rem/1.3 "Jost",sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#1a1408;background:linear-gradient(180deg,#f1dc9a,#c9a84e)}
+.pmwrap{display:flex;justify-content:center;padding:10px 0 4px}
+.pmbtn{font:600 .78rem/1 "Jost",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#1a2205;background:linear-gradient(180deg,#e2ff7a,#a9d92b);border:1px solid #e2ff7a;border-radius:10px;padding:11px 16px;cursor:pointer;
+box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 4px 0 #4f6511,0 8px 14px rgba(0,0,0,.5);transform:translateY(-2px);transition:transform .12s,box-shadow .12s}
+.pmbtn:hover{transform:translateY(-4px)}.pmbtn:active{transform:translateY(2px);box-shadow:0 1px 0 #4f6511}
+#pmov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:14px}
+#pmov[hidden]{display:none}
+.pmcard{width:min(520px,100%);max-height:92vh;overflow:auto;background:#1c1d20;border:1px solid #5e5640;border-top:3px solid var(--c-poss);border-radius:18px;padding:14px 14px 10px;box-shadow:0 20px 50px rgba(0,0,0,.7)}
+.pmhead{display:flex;justify-content:space-between;align-items:center;gap:10px}.pmhead h2{margin:0;font:700 1.7rem "Cormorant Garamond",Georgia,serif;color:var(--c-poss)}
+.pmx{font:600 .78rem/1 "Jost",sans-serif;letter-spacing:.08em;color:#efe6cf;background:linear-gradient(180deg,#34363b,#1e1f22);border:1px solid #5e5640;border-top-color:#b9a87a;border-radius:10px;padding:9px 13px;cursor:pointer;box-shadow:0 3px 0 #0b0b0c}
+.pmcap{margin:6px 0 10px;color:var(--mute);font-size:.82rem}
+.pmcard ol{list-style:none;margin:0;padding:0}
+.pmcard li{display:grid;grid-template-columns:1.7rem 2rem 1fr 4.2rem 3.2rem;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;border-top:1px solid var(--line)}
+.pmcard li.me{background:color-mix(in srgb,var(--c-poss) 16%,transparent);outline:1px solid var(--c-poss)}
+.pmr{font:700 1.05rem "Cormorant Garamond",Georgia,serif;text-align:right;color:var(--mute)}.pml{width:2rem;height:2rem;object-fit:contain}
+.pma{font-weight:600}.pma small{display:block;color:var(--mute);font-weight:400;font-size:.68rem;line-height:1.2}
+.pmb{height:7px;border-radius:4px;background:#2c2d31;overflow:hidden}.pmb i{display:block;height:100%}.pmb i.pos{background:var(--c-poss)}.pmb i.neg{background:#ff6b6b}
+.pmv{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
 @media (max-width:480px){.teams{grid-template-columns:minmax(0,1fr) 4.4rem minmax(0,1fr);gap:6px}.tip{font-size:.72rem;padding:2px 7px;white-space:nowrap}.net{font-size:.68rem}.t span{min-width:0}.t{font-size:1.18rem;gap:6px}.fol{font-size:.7rem;padding:4px 8px;margin-top:5px}.badge{font-size:.7rem}.row{gap:8px}.page{padding:18px 14px}.badge{width:2.4rem;height:2.4rem}.t .ovlogo{width:2.7rem;height:2.7rem}.fs b{font-size:2.8rem}.rec{font-size:.85rem}}
 @media (prefers-reduced-motion:no-preference){.page.on{animation:flip .22s ease-out}}
 @keyframes flip{from{opacity:0;transform:translateX(var(--dx,12px))}to{opacity:1;transform:none}}
@@ -2897,6 +2915,13 @@ MANIFEST = {"name": "Selective", "short_name": "Selective", "description": "Dail
                       {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]}
 SW_JS = "self.addEventListener('install',function(){self.skipWaiting()});self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim())});self.addEventListener('fetch',function(){});\n"
 JS_PWA = r"""(function(){
+document.addEventListener('click',function(e){var t=e.target,ov=document.getElementById('pmov');if(!ov)return;
+  var b=t.closest&&t.closest('.pmbtn');
+  if(b){var a=b.getAttribute('data-a'),h=b.getAttribute('data-h'),first=null;
+    ov.querySelectorAll('li').forEach(function(li){var on=li.getAttribute('data-ab')===a||li.getAttribute('data-ab')===h;li.classList.toggle('me',on);if(on&&!first)first=li});
+    ov.hidden=false;document.body.style.overflow='hidden';if(first)setTimeout(function(){first.scrollIntoView({block:'center'})},30);return}
+  if((t.closest&&t.closest('.pmx'))||t===ov){ov.hidden=true;document.body.style.overflow=''}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){var ov=document.getElementById('pmov');if(ov&&!ov.hidden){ov.hidden=true;document.body.style.overflow=''}}});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.moreb');if(!b)return;
   var x=b.nextElementSibling;if(!x)return;var open=x.hidden;x.hidden=!open;b.textContent=open?'Show less':'+'+b.getAttribute('data-n')+' more'});
 var btns=document.querySelectorAll('.a2hs'),notes=document.querySelectorAll('.a2note'),dp=null;
@@ -2913,6 +2938,24 @@ btns.forEach(function(b){b.addEventListener('click',function(){
   say('In your browser menu, choose Install app or Add to Home screen.');
 })});
 })();"""
+
+
+def pm_overlay():
+    """One hidden panel (shared by every game page) listing all teams by Possession Maxxing, #1 to #30."""
+    teams = [t for t in ((_ppp or {}).get("teams") or {}).values() if "pm_rank" in t]
+    if not teams:
+        return ""
+    teams.sort(key=lambda t: t["pm_rank"])
+    mx = max(abs(t["pm"]) for t in teams) or 1
+    rows = "".join(
+        f'<li data-ab="{escape(t["abbr"])}"><span class="pmr">{t["pm_rank"]}</span>'
+        f'<img class="pml" src="https://a.espncdn.com/i/teamlogos/nba/500/{escape(t["abbr"].lower())}.png" alt="" referrerpolicy="no-referrer" onerror="this.style.visibility=\'hidden\'">'
+        f'<span class="pma">{escape(t["abbr"])}<small>{t["g"]} games &middot; off. reb {t["om"]:+.1f} &middot; TO {t["tm"]:+.1f}</small></span>'
+        f'<span class="pmb"><i class="{"neg" if t["pm"] < 0 else "pos"}" style="width:{abs(t["pm"]) / mx * 100:.0f}%"></i></span>'
+        f'<span class="pmv">{t["pm"]:+.1f}</span></li>' for t in teams)
+    return ('<div id="pmov" hidden><div class="pmcard"><div class="pmhead"><h2>Possession Maxxing</h2><button type="button" class="pmx">Close</button></div>'
+            '<p class="pmcap">Extra shots per game compared with opponents (field goal attempts plus 0.44 &times; free throw attempts), this season. #1 = most. '
+            'The two teams in your game are highlighted.</p><ol>' + rows + '</ol></div></div>')
 
 
 def write_pwa_files():
@@ -2972,6 +3015,11 @@ def main():
     _CUP_TODAY = today
     cup_note = ""
     try:
+        pm_ov = pm_overlay()
+    except Exception:
+        pm_ov = ""
+        traceback.print_exc()
+    try:
         cups = [(e, cup_label(e, today)) for e in events]
         cups = [(e, l) for e, l in cups if l]
         if cups:
@@ -3017,13 +3065,13 @@ def main():
 <p class="sub sub-t">{stamp} &middot; {n} game{'s' if n != 1 else ''}</p>{cup_note}<p class="sub sub-y">Yesterday's summary &middot; {y_n} game{'s' if y_n != 1 else ''}</p>{pager}</div>
 <div class="book" data-book="t">{cards}</div>
 <div class="book" data-book="y">{y_html}</div>
-<div class="legend"><span><i style="--k:var(--c-flags)"></i>What stands out</span><span><i style="--k:var(--c-rest)"></i>Rest &amp; schedule</span><span><i style="--k:var(--c-half)"></i>First vs. second half</span><span><i style="--k:var(--c-travel)"></i>Travel</span>
+<div class="legend"><span><i style="--k:var(--c-flags)"></i>What stands out</span><span><i style="--k:var(--c-rest)"></i>Rest &amp; schedule</span><span><i style="--k:var(--c-poss)"></i>Possession Maxxing</span><span><i style="--k:var(--c-half)"></i>First vs. second half</span><span><i style="--k:var(--c-travel)"></i>Travel</span>
 <span><i style="--k:var(--c-injury)"></i>Injuries</span><span><i style="--k:var(--c-rivalry)"></i>Revenge, rivalry &amp; head to head</span>
 <span><i style="--k:var(--c-match)"></i>Matchup (solid = elite, dashed = bottom 10)</span><span><i style="--k:var(--c-form)"></i>Form</span>
 <span><i style="--k:var(--c-outlook)"></i>Season outlook</span><span><i style="--k:var(--c-age)"></i>Age, roster &amp; coach</span><span><i style="--k:var(--c-line)"></i>Line &amp; crowd</span><span><i style="--k:var(--c-ref)"></i>Officials</span></div>
 <p class="foot">{foot}</p>
 <div class="a2wrap"><button class="a2hs" type="button" title="Add this app to your phone's home screen"><svg viewBox="0 0 16 24" width="11" height="16" aria-hidden="true"><rect x="1.5" y="1" width="13" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7v8M4.5 11h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="19.5" r=".9" fill="currentColor"/></svg><span>Add to home screen</span></button><p class="a2note" style="display:none"></p></div>
-</main><script type="application/json" id="spreads">{spread_json}</script><script>{JS}</script><script>{JS_MINE}</script><script>{JS_PWA}</script></body></html>"""
+{pm_ov}</main><script type="application/json" id="spreads">{spread_json}</script><script>{JS}</script><script>{JS_MINE}</script><script>{JS_PWA}</script></body></html>"""
     os.makedirs("docs", exist_ok=True)
     with open("docs/index.html", "w", encoding="utf-8") as f:
         f.write(page)
