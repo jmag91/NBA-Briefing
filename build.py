@@ -2112,6 +2112,24 @@ box-shadow:0 1px 0 rgba(255,255,255,.35) inset,0 4px 0 #4f6511,0 8px 14px rgba(0
 .pma{font-weight:600}.pma small{display:block;color:var(--mute);font-weight:400;font-size:.68rem;line-height:1.2}
 .pmb{height:7px;border-radius:4px;background:#2c2d31;overflow:hidden}.pmb i{display:block;height:100%}.pmb i.pos{background:var(--c-poss)}.pmb i.neg{background:#ff6b6b}
 .pmv{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+html.gated #gate{overflow-y:auto;justify-content:safe center}
+.xmas{width:100%;max-width:1100px;margin:0 auto 4px}
+.xrow{display:flex;align-items:flex-end;justify-content:center;gap:4px}
+.xside{flex:none;width:clamp(52px,14vw,140px)}.xtree{width:100%;height:auto;display:block;filter:drop-shadow(0 0 10px rgba(80,200,120,.25))}
+.xmid{position:relative;flex:1;min-width:0;text-align:center;padding-top:60px}
+.xlights{position:absolute;left:0;top:0;overflow:visible}
+.xtext{font:400 clamp(3.1rem,11.5vw,6.6rem)/1.05 "Pinyon Script","Great Vibes","Snell Roundhand","Apple Chancery",cursive;padding:0 .06em .1em;
+background:linear-gradient(180deg,#fffaf0 10%,#f4dca0 60%,#cfa65a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px rgba(255,120,100,.28))}
+.xbr{display:inline}
+@media (min-width:640px){.xbr{display:none}}
+.xb{animation:xtw 2.4s ease-in-out infinite}.xb circle{filter:blur(3px)}
+@keyframes xtw{0%,100%{opacity:1}50%{opacity:.35}}
+.xl{animation:xtw 2s ease-in-out infinite}.xl.c0{fill:#ff4d4d}.xl.c1{fill:#ffd34d}.xl.c2{fill:#4dd2ff}.xl.c3{fill:#ff9ad1}.xl.c4{fill:#fff}
+.xstar{animation:xtw 3s ease-in-out infinite;filter:drop-shadow(0 0 6px #ffd95a)}
+@media (prefers-reduced-motion:reduce){.xb,.xl,.xstar{animation:none}}
+.hday{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:2px;color:var(--hc,#f3d98b)}
+.hday b{font:400 clamp(2.2rem,8vw,4.4rem)/1.1 "Pinyon Script","Great Vibes","Snell Roundhand",cursive;text-align:center;text-shadow:0 0 22px color-mix(in srgb,var(--hc) 35%,transparent)}
+.hday span{font-size:1.4rem;opacity:.9}
 @media (max-width:480px){.teams{grid-template-columns:minmax(0,1fr) 4.4rem minmax(0,1fr);gap:6px}.tip{font-size:.72rem;padding:2px 7px;white-space:nowrap}.net{font-size:.68rem}.t span{min-width:0}.t{font-size:1.18rem;gap:6px}.fol{font-size:.7rem;padding:4px 8px;margin-top:5px}.badge{font-size:.7rem}.row{gap:8px}.page{padding:18px 14px}.badge{width:2.4rem;height:2.4rem}.t .ovlogo{width:2.7rem;height:2.7rem}.fs b{font-size:2.8rem}.rec{font-size:.85rem}}
 @media (prefers-reduced-motion:no-preference){.page.on{animation:flip .22s ease-out}}
 @keyframes flip{from{opacity:0;transform:translateX(var(--dx,12px))}to{opacity:1;transform:none}}
@@ -2958,6 +2976,60 @@ def pm_overlay():
             'The two teams in your game are highlighted.</p><ol>' + rows + '</ol></div></div>')
 
 
+JS_HOLIDAY = r"""(function(){
+var gate=document.getElementById('gate');if(!gate)return;
+function nth(y,mo,dow,n){var d=new Date(y,mo,1),c=0;while(true){if(d.getDay()===dow&&++c===n)return d.getDate();d.setDate(d.getDate()+1)}}
+function lastMon(y,mo){var d=new Date(y,mo+1,0);while(d.getDay()!==1)d.setDate(d.getDate()-1);return d.getDate()}
+function easter(y){var a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return [mo-1,da]}
+function which(t){var y=t.getFullYear(),m=t.getMonth(),d=t.getDate(),q=new URLSearchParams(location.search).get('holiday');if(q)return q;
+ if(m===11&&(d===24||d===25))return 'xmas';
+ if((m===11&&d===31)||(m===0&&d===1))return 'newyear';
+ if(m===9&&d===31)return 'halloween';
+ if(m===10&&d===nth(y,10,4,4))return 'thanksgiving';
+ if(m===0&&d===nth(y,0,1,3))return 'mlk';
+ if(m===1&&d===14)return 'valentine';
+ if(m===2&&d===17)return 'stpat';
+ var e=easter(y);if(m===e[0]&&d===e[1])return 'easter';
+ if(m===4&&d===nth(y,4,0,2))return 'mothers';
+ if(m===4&&d===lastMon(y,4))return 'memorial';
+ if(m===6&&d===4)return 'july4';
+ return null}
+var SIMPLE={
+ newyear:['Happy New Year!','#f3d98b','\u2726'],halloween:['Happy Halloween','#ff9a3d','\u263E'],thanksgiving:['Happy Thanksgiving','#e8a25a','\u2766'],
+ mlk:['Honoring Dr. Martin Luther King Jr.','#d9cfb4','\u2726'],valentine:['Happy Valentine\u2019s Day','#ff8fa8','\u2665'],stpat:['Happy St. Patrick\u2019s Day','#7fe08a','\u2618'],
+ easter:['Happy Easter','#f0c9ff','\u273F'],mothers:['Happy Mother\u2019s Day','#ffb3c9','\u2740'],memorial:['Remembering those who served','#d9cfb4','\u2605'],july4:['Happy Fourth of July','#ff7a7a','\u2605']};
+var h=which(new Date());if(!h)return;
+var title=gate.querySelector('.gate-title'),box=document.createElement('div');
+if(h==='xmas'){
+ var tree='<svg class="xtree" viewBox="0 0 100 140" aria-hidden="true"><defs><linearGradient id="tg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2f9a58"/><stop offset="1" stop-color="#145a31"/></linearGradient></defs>'
+  +'<rect x="44" y="118" width="12" height="18" rx="2" fill="#5a3a22"/>'
+  +'<path d="M50 40 L84 82 H16 Z" fill="url(#tg)"/><path d="M50 22 L78 58 H22 Z" fill="url(#tg)"/><path d="M50 62 L92 118 H8 Z" fill="url(#tg)"/><path d="M50 6 L70 34 H30 Z" fill="url(#tg)"/>'
+  +'<path d="M50 -2 l3.5 8 8.5 .8 -6.5 5.6 2 8.4 -7.5-4.4 -7.5 4.4 2-8.4 -6.5-5.6 8.5-.8z" fill="#ffd95a" transform="translate(0,2)" class="xstar"/>';
+ var dots=[[50,22,0],[40,34,1],[60,36,2],[32,52,3],[50,50,4],[68,52,0],[24,72,2],[42,70,1],[58,72,3],[76,72,4],[18,96,1],[36,94,0],[52,98,2],[68,94,3],[84,96,4],[30,112,2],[50,112,0],[70,112,1]];
+ dots.forEach(function(d,i){tree+='<circle cx="'+d[0]+'" cy="'+d[1]+'" r="3.2" class="xl c'+d[2]+'" style="animation-delay:'+((i*0.23)%2).toFixed(2)+'s"/>'});
+ tree+='</svg>';
+ box.className='xmas';
+ box.innerHTML='<div class="xrow"><div class="xside">'+tree+'</div><div class="xmid"><svg class="xlights" aria-hidden="true"></svg><div class="xtext">Merry<br class="xbr"> Christmas!</div></div><div class="xside">'+tree+'</div></div>';
+ gate.insertBefore(box,title);
+ var svg=box.querySelector('.xlights'),cols=['#ff4d4d','#ffd34d','#4dd2ff','#6bff7a','#ff9ad1'];
+ function draw(){var w=box.querySelector('.xmid').clientWidth,hh=76,out='',n=0,ns='http://www.w3.org/2000/svg';
+  svg.setAttribute('width',w);svg.setAttribute('height',hh);svg.setAttribute('viewBox','0 0 '+w+' '+hh);
+  var swags=w<520?2:3,seg=w/swags;
+  for(var s=0;s<swags;s++){var x0=s*seg,x2=(s+1)*seg,y0=6,drop=w<520?44:50,cx=(x0+x2)/2,cy=y0+drop*2;
+   out+='<path d="M'+x0+' '+y0+' Q'+cx+' '+cy+' '+x2+' '+y0+'" fill="none" stroke="#1d3a26" stroke-width="2"/>';
+   var cnt=Math.max(5,Math.round(seg/30));
+   for(var i=0;i<=cnt;i++){var t=i/cnt,u=1-t,px=u*u*x0+2*u*t*cx+t*t*x2,py=u*u*y0+2*u*t*cy+t*t*y0,c=cols[n%cols.length];
+    out+='<g class="xb" style="animation-delay:'+((n*0.31)%2.4).toFixed(2)+'s"><circle cx="'+px.toFixed(1)+'" cy="'+(py+5).toFixed(1)+'" r="9" fill="'+c+'" opacity=".22"/><rect x="'+(px-2).toFixed(1)+'" y="'+(py-1).toFixed(1)+'" width="4" height="4" fill="#1d3a26"/><ellipse cx="'+px.toFixed(1)+'" cy="'+(py+5).toFixed(1)+'" rx="3.2" ry="4.6" fill="'+c+'"/></g>';n++}}
+  svg.innerHTML=out}
+ draw();window.addEventListener('resize',draw);
+}else if(SIMPLE[h]){
+ var c=SIMPLE[h];box.className='hday';box.style.setProperty('--hc',c[1]);
+ box.innerHTML='<span>'+c[2]+'</span><b>'+c[0]+'</b><span>'+c[2]+'</span>';
+ gate.insertBefore(box,title);
+}
+})();"""
+
+
 def write_pwa_files():
     import base64
     for name, b64 in ICONS.items():
@@ -3071,7 +3143,7 @@ def main():
 <span><i style="--k:var(--c-outlook)"></i>Season outlook</span><span><i style="--k:var(--c-age)"></i>Age, roster &amp; coach</span><span><i style="--k:var(--c-line)"></i>Line &amp; crowd</span><span><i style="--k:var(--c-ref)"></i>Officials</span></div>
 <p class="foot">{foot}</p>
 <div class="a2wrap"><button class="a2hs" type="button" title="Add this app to your phone's home screen"><svg viewBox="0 0 16 24" width="11" height="16" aria-hidden="true"><rect x="1.5" y="1" width="13" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 7v8M4.5 11h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="19.5" r=".9" fill="currentColor"/></svg><span>Add to home screen</span></button><p class="a2note" style="display:none"></p></div>
-{pm_ov}</main><script type="application/json" id="spreads">{spread_json}</script><script>{JS}</script><script>{JS_MINE}</script><script>{JS_PWA}</script></body></html>"""
+{pm_ov}</main><script type="application/json" id="spreads">{spread_json}</script><script>{JS}</script><script>{JS_MINE}</script><script>{JS_PWA}</script><script>{JS_HOLIDAY}</script></body></html>"""
     os.makedirs("docs", exist_ok=True)
     with open("docs/index.html", "w", encoding="utf-8") as f:
         f.write(page)
